@@ -16388,6 +16388,36 @@ async function finalizarVendaBalcao() {
         }
 
 // ================================================
+// AUTORIZAÇÃO DE DESCONTO
+// ================================================
+// GERENTE/ADMIN autoriza pela própria sessão.
+// Demais colaboradores precisam informar o PIN de um gerente/admin.
+        let pinGerenteDesconto = null;
+
+        if (descontoBalcao > 0) {
+            const cargoAtual = String(window.usuarioAtual?.cargo || '').toUpperCase().trim();
+            const ehGerente = cargoAtual === 'GERENTE' || cargoAtual === 'ADMIN';
+
+            if (!ehGerente) {
+                pinGerenteDesconto = await solicitarPinGerenteSeguro(
+                    'Informe o PIN do GERENTE ou ADMIN para autorizar o desconto desta venda:'
+                );
+
+                if (pinGerenteDesconto === null) {
+                    alert('⚠️ Venda cancelada. A autorização do desconto é obrigatória.');
+                    return;
+                }
+
+                pinGerenteDesconto = pinGerenteDesconto.trim();
+
+                if (!/^\d{4,6}$/.test(pinGerenteDesconto)) {
+                    alert('⚠️ O PIN deve ter de 4 a 6 números.');
+                    return;
+                }
+            }
+        }
+
+// ================================================
 // REGISTRA VENDA
 // ================================================
 
@@ -16413,7 +16443,10 @@ async function finalizarVendaBalcao() {
                             valorRecebido,
 
                     p_itens:
-                            itensRPC
+                            itensRPC,
+
+                    p_pin_gerente:
+                            pinGerenteDesconto
                 }
         );
 
@@ -16428,7 +16461,13 @@ async function finalizarVendaBalcao() {
                     erroVenda
                     );
 
-            if (
+            if (erroVenda.message?.includes('AUTORIZACAO_GERENTE_NECESSARIA')) {
+                alert('🔐 A autorização de um GERENTE ou ADMIN é obrigatória para conceder desconto.');
+
+            } else if (erroVenda.message?.includes('PIN_GERENTE_INVALIDO')) {
+                alert('❌ PIN do GERENTE ou ADMIN inválido. A venda não foi registrada.');
+
+            } else if (
                     erroVenda.message?.includes(
                             'CAIXA_FECHADO'
                             )
@@ -26098,6 +26137,9 @@ function salaoInterpretarErro(err) {
         ['COMANDA_NAO_AGUARDANDO_LIBERACAO', 'Esta comanda não está aguardando liberação da mesa. Atualize o mapa.'],
         ['CAIXA_FECHADO', 'Abra o caixa na tela Venda de Balcão antes de fechar a comanda.'],
         ['VALOR_RECEBIDO_INSUFICIENTE', 'O valor recebido não cobre o total da conta.'],
+        ['AUTORIZACAO_GERENTE_NECESSARIA', 'A autorização de um GERENTE ou ADMIN é obrigatória para conceder desconto.'],
+        ['PIN_GERENTE_INVALIDO', 'O PIN do GERENTE ou ADMIN é inválido.'],
+        ['DESCONTO_MAIOR_OU_IGUAL_AO_TOTAL', 'O desconto precisa ser menor que o valor bruto da comanda.'],
         ['DESCONTO_MAIOR_QUE_TOTAL', 'O desconto precisa ser menor que o total da comanda.'],
         ['PRECO_PRODUTO_ALTERADO', 'Um preço mudou depois que o item entrou na comanda. Confira o preço do produto e atualize a comanda antes de fechar.'],
         ['FORMA_PAGAMENTO_INVALIDA', 'Selecione uma forma de pagamento válida.'],
@@ -27561,6 +27603,7 @@ async function salaoFecharComandaUI() {
     const clienteFiadoId = temFiado ? Number(document.getElementById('salao-fiado-cliente-id')?.value || 0) : null;
     const dataVencimentoFiado = temFiado ? (document.getElementById('salao-fiado-vencimento')?.value || '') : null;
     const pinGerenteFiado = temFiado ? (document.getElementById('salao-fiado-pin-gerente')?.value || '').trim() : null;
+    let pinGerenteAutorizacao = pinGerenteFiado;
     if (temFiado && (!Number.isInteger(clienteFiadoId) || clienteFiadoId <= 0)) {
         alert('Selecione um cliente cadastrado para registrar o Fiado.'); return;
     }
@@ -27570,6 +27613,30 @@ async function salaoFecharComandaUI() {
     if (temFiado && !/^\d{4,6}$/.test(pinGerenteFiado || '')) {
         alert('Informe o PIN do gerente com 4 a 6 números para autorizar o Fiado.'); return;
     }
+
+    // Para desconto positivo, colaboradores comuns também precisam de PIN.
+    // Se a conta já contém FIADO, reutiliza o PIN informado acima.
+    const cargoAtualSalao = String(window.usuarioAtual?.cargo || '').toUpperCase().trim();
+    const ehGerenteSalao = cargoAtualSalao === 'GERENTE' || cargoAtualSalao === 'ADMIN';
+
+    if (desconto > 0 && !ehGerenteSalao && !temFiado) {
+        pinGerenteAutorizacao = await solicitarPinGerenteSeguro(
+            'Informe o PIN do GERENTE ou ADMIN para autorizar o desconto desta comanda:'
+        );
+
+        if (pinGerenteAutorizacao === null) {
+            alert('⚠️ Fechamento cancelado. A autorização do desconto é obrigatória.');
+            return;
+        }
+
+        pinGerenteAutorizacao = pinGerenteAutorizacao.trim();
+
+        if (!/^\d{4,6}$/.test(pinGerenteAutorizacao)) {
+            alert('Informe um PIN válido de 4 a 6 números.');
+            return;
+        }
+    }
+
     const troco = Math.round(pagamentos.reduce((s, p) => p.forma_pagamento === 'DINHEIRO' ? s + Math.max(0, (p.valor_recebido || 0) - p.valor) : s, 0) * 100) / 100;
     const listaPagamento = pagamentos.map(p => `${p.forma_pagamento}: ${salaoMoeda(p.valor)}` + (p.forma_pagamento === 'DINHEIRO' ? ` (recebido ${salaoMoeda(p.valor_recebido)})` : '')).join('\n');
     const mensagemConfirmacao = `Confirmar fechamento da comanda #${comanda.id}?\n\nSubtotal: ${salaoMoeda(total)}\nTaxa de serviço: ${salaoMoeda(taxa.valor)}${taxa.percentual ? ` (${taxa.percentual}%)` : ''}\nDesconto: ${salaoMoeda(desconto)}\nTOTAL A PAGAR: ${salaoMoeda(totalPagar)}\n\n${listaPagamento}${troco > 0 ? `\nTroco total: ${salaoMoeda(troco)}` : ''}`;
@@ -27584,7 +27651,7 @@ async function salaoFecharComandaUI() {
         const resultado = await salaoRpcUI('salao_fechar_comanda_v2', {
             p_comanda_id: Number(comanda.id), p_caixa_id: Number(caixaParaFechamento.id),
             p_desconto: desconto, p_taxa_servico_percentual: taxa.percentual, p_pagamentos: pagamentos,
-            p_cliente_id: clienteFiadoId, p_pin_gerente: pinGerenteFiado, p_data_vencimento: dataVencimentoFiado
+            p_cliente_id: clienteFiadoId, p_pin_gerente: pinGerenteAutorizacao, p_data_vencimento: dataVencimentoFiado
         });
         const idFechado = salaoComandaAtualId;
         const campoBuscaFiadoSalao = document.getElementById('salao-fiado-cliente-busca');
