@@ -12748,6 +12748,10 @@ function imprimirPedido(pedidoId) {
 
     const valorProdutos = (p.valor_produtos || p.valor_total || 0).toFixed(2).replace('.', ',');
     const taxaEntrega = (p.taxa_entrega || 0).toFixed(2).replace('.', ',');
+    const descontoPedido = Number(p.desconto || 0);
+    const descontoHTML = descontoPedido > 0
+        ? `<p style="margin: 2px 0; color: #000;">Desconto: −R$ ${descontoPedido.toFixed(2).replace('.', ',')}</p>`
+        : '';
     const valorTotal = (p.valor_total || 0).toFixed(2).replace('.', ',');
 
     printArea.innerHTML = `
@@ -12775,6 +12779,7 @@ function imprimirPedido(pedidoId) {
             <hr style="border-top: 1px dashed #000;">
             <p style="margin: 2px 0; color: #000;">Subtotal: R$ ${valorProdutos}</p>
             <p style="margin: 2px 0; color: #000;">Taxa Entrega: R$ ${taxaEntrega}</p>
+            ${descontoHTML}
             <p style="font-size: 13px; margin: 6px 0; color: #000;"><strong>TOTAL: R$ ${valorTotal}</strong></p>
             <hr style="border-top: 1px dashed #000;">
             <p style="margin: 4px 0; color: #000;"><strong>PAGAMENTO:</strong> ${(p.observacao || '').includes('Pagamentos:') ? 'Várias formas' : (p.forma_pagamento || 'N/I')} ${p.troco_para ? `(Troco p/ R$ ${p.troco_para})` : ''}</p>
