@@ -90,6 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await recuperarAcompanhamentoPedido();
     await recuperarAcompanhamentoEncomendas();
 
+    toggleTroco();
     const formularioCheckout = document.getElementById('checkout-form');
     if (formularioCheckout) {
         ['input', 'change'].forEach(evento => formularioCheckout.addEventListener(evento, () => {
@@ -845,9 +846,46 @@ function atualizarTaxa() {
 }
 
 function toggleTroco() {
-    const forma = document.getElementById('forma_pagamento').value;
+    const forma = document.getElementById('forma_pagamento')?.value || '';
     const trocoGroup = document.getElementById('troco-group');
-    trocoGroup.style.display = forma === 'DINHEIRO' ? 'block' : 'none';
+    if (trocoGroup) trocoGroup.style.display = forma === 'DINHEIRO' ? 'block' : 'none';
+
+    const emailGroup = document.getElementById('mp-email-group');
+    const emailInput = document.getElementById('cli_email');
+    const exigeEmail = forma === 'MERCADO_PAGO';
+    if (emailGroup) emailGroup.style.display = exigeEmail ? 'block' : 'none';
+    if (emailInput) {
+        emailInput.required = exigeEmail;
+        if (!exigeEmail) emailInput.setCustomValidity('');
+    }
+}
+
+function gerarUuidCheckoutMP() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (window.crypto?.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+    } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+
+function obterChaveIdempotenciaCheckoutMP(dados) {
+    const storageKey = 'dt_checkout_mp_idempotencia_v1';
+    const fingerprint = JSON.stringify(dados);
+    try {
+        const atual = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        if (atual && atual.fingerprint === fingerprint && atual.key) return atual.key;
+        const key = gerarUuidCheckoutMP();
+        sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key }));
+        return key;
+    } catch (error) {
+        return gerarUuidCheckoutMP();
+    }
 }
 
 // ============================================================
@@ -1202,7 +1240,9 @@ Se o pagamento já foi realizado antecipadamente, este cancelamento não efetua 
         console.error('Erro ao cancelar pedido online:', err);
         const mensagem = String(err?.message || err || 'Não foi possível cancelar o pedido.');
         let amigavel = mensagem;
-        if (mensagem.includes('CANCELAMENTO_PERMITIDO_APENAS_PENDENTE')) {
+        if (mensagem.includes('REEMBOLSO_MERCADO_PAGO_NAO_CONFIRMADO')) {
+            amigavel = 'Este pedido foi pago antecipadamente. A loja precisa confirmar o reembolso no Mercado Pago antes de cancelar e devolver os produtos ao estoque. Entre em contato com a loja.';
+        } else if (mensagem.includes('CANCELAMENTO_PERMITIDO_APENAS_PENDENTE')) {
             amigavel = 'O preparo já começou ou o pedido deixou de estar pendente. Entre em contato com a loja.';
         } else if (mensagem.includes('PEDIDO_NAO_ENCONTRADO')) {
             amigavel = 'Não foi possível localizar este pedido. Atualize a página e tente novamente.';
@@ -1906,16 +1946,16 @@ async function finalizarPedido(event) {
     const formaPagamento =
             document.getElementById('forma_pagamento')?.value || '';
 
-    if (
-            ![
-                'PIX',
-                'DINHEIRO',
-                'CARTAO_DEBITO',
-                'CARTAO_CREDITO'
-            ].includes(formaPagamento)
-            ) {
+    if (!['MERCADO_PAGO', 'DINHEIRO'].includes(formaPagamento)) {
         alert('⚠️ Selecione uma forma de pagamento válida.');
         document.getElementById('forma_pagamento')?.focus();
+        return;
+    }
+
+    const emailPagamento = document.getElementById('cli_email')?.value.trim().toLowerCase() || '';
+    if (formaPagamento === 'MERCADO_PAGO' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailPagamento)) {
+        alert('⚠️ Informe um e-mail válido para o pagamento no Mercado Pago.');
+        document.getElementById('cli_email')?.focus();
         return;
     }
 
@@ -2055,9 +2095,52 @@ async function finalizarPedido(event) {
         }));
 
     try {
+        // Checkout Pro: o cliente escolhe Pix ou cartão no ambiente do Mercado Pago.
+        // Não criamos pedido aqui. A efetivação ocorre apenas após o Webhook validado.
+        if (formaPagamento === 'MERCADO_PAGO') {
+            const payloadCheckout = {
+                nome,
+                email: emailPagamento,
+                telefone,
+                tipo,
+                cidade_id: cidadeId,
+                rua: tipo === 'DELIVERY' ? rua : null,
+                numero: tipo === 'DELIVERY' ? numero : null,
+                bairro: tipo === 'DELIVERY' ? bairro : null,
+                complemento: tipo === 'DELIVERY' ? (complemento || null) : null,
+                referencia: tipo === 'DELIVERY' ? (referencia || null) : null,
+                observacao,
+                itens: itensRPC
+            };
+            payloadCheckout.chave_idempotencia = obterChaveIdempotenciaCheckoutMP(payloadCheckout);
+
+            const { data: respostaMP, error: erroMP } = await _supabase.functions.invoke(
+                'checkout-pro-criar',
+                { body: payloadCheckout }
+            );
+            if (erroMP) {
+                const statusErro = Number(erroMP?.context?.status ?? 0);
+                if (statusErro === 410) {
+                    try { sessionStorage.removeItem('dt_checkout_mp_idempotencia_v1'); } catch (_) {}
+                    throw new Error('O prazo de reserva deste checkout terminou. Atualize o carrinho e inicie uma nova tentativa.');
+                }
+                throw erroMP;
+            }
+            if (!respostaMP?.checkout_url) {
+                throw new Error('O Mercado Pago não retornou o endereço de pagamento.');
+            }
+            const urlMP = new URL(respostaMP.checkout_url);
+            const hostMP = urlMP.hostname.toLowerCase();
+            const dominioMPValido = hostMP === 'mercadopago.com.br' || hostMP.endsWith('.mercadopago.com.br');
+            if (urlMP.protocol !== 'https:' || !dominioMPValido) {
+                throw new Error('O endereço de pagamento retornado não pertence ao Mercado Pago.');
+            }
+            window.location.assign(urlMP.toString());
+            return;
+        }
 
         // --------------------------------------------------------
-        // 14. Chama UMA ÚNICA RPC
+        // 14. Chama UMA ÚNICA RPC (somente pagamento em dinheiro)
         // --------------------------------------------------------
         const {data, error} =
                 await _supabase.rpc(
