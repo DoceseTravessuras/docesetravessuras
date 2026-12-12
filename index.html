@@ -737,6 +737,22 @@
 
                             </div>
 
+                            <!-- E-MAIL DO PAGADOR (CHECKOUT PRO) -->
+                            <div class="form-group" id="mp-email-group" style="display:none;">
+                                <label for="cli_email">E-mail para pagamento no Mercado Pago *</label>
+                                <input
+                                    type="email"
+                                    id="cli_email"
+                                    class="input-table"
+                                    placeholder="voce@exemplo.com"
+                                    autocomplete="email"
+                                    maxlength="254"
+                                >
+                                <small style="display:block;margin-top:5px;color:#777;line-height:1.4;">
+                                    Você será direcionado ao ambiente do Mercado Pago para escolher Pix ou cartão.
+                                </small>
+                            </div>
+
 
                             <!-- ENDEREÇO -->
 
@@ -888,26 +904,13 @@
                                     id="forma_pagamento"
                                     onchange="toggleTroco()"
                                     required
-                                    >
-
-                                    <option value="PIX">
-                                        ⚡ Pix
+                                >
+                                    <option value="MERCADO_PAGO">
+                                        🔒 Pix ou cartão pelo Mercado Pago
                                     </option>
-
                                     <option value="DINHEIRO">
-                                        💵 Dinheiro
+                                        💵 Dinheiro na entrega/retirada
                                     </option>
-
-                                    <!--
-                                    <option value="CARTAO_CREDITO">
-                                        💳 Cartão de Crédito
-                                    </option>
-
-                                    <option value="CARTAO_DEBITO">
-                                        💳 Cartão de Débito
-                                    </option>
-                                    -->
-
                                 </select>
 
                             </div>
