@@ -8,6 +8,27 @@ if (!url || !anonKey) {
 
 const _supabase = window.supabase.createClient(url, anonKey);
 
+// Cloudflare Turnstile — captura do token de segurança
+function obterTokenTurnstile() {
+    if (!window.turnstile || typeof window.turnstile.getResponse !== 'function') {
+        throw new Error('A verificação de segurança ainda está carregando. Tente novamente.');
+    }
+
+    const token = window.turnstile.getResponse();
+
+    if (!token) {
+        throw new Error('Confirme a verificação de segurança antes de enviar o pedido.');
+    }
+
+    return token;
+}
+
+function resetarTurnstile() {
+    if (window.turnstile && typeof window.turnstile.reset === 'function') {
+        window.turnstile.reset();
+    }
+}
+
 // QR Code do Salão: catálogo somente para consulta, sem envio de pedido público.
 const PARAMS_CARDAPIO = new URLSearchParams(window.location.search);
 const MODO_CONSULTA_SALAO = PARAMS_CARDAPIO.get('salao_consulta') === '1';
