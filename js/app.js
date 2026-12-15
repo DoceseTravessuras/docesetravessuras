@@ -2131,7 +2131,8 @@ async function finalizarPedido(event) {
                 complemento: tipo === 'DELIVERY' ? (complemento || null) : null,
                 referencia: tipo === 'DELIVERY' ? (referencia || null) : null,
                 observacao,
-                itens: itensRPC
+                itens: itensRPC,
+                turnstile_token: obterTokenTurnstile()
             };
             payloadCheckout.chave_idempotencia = obterChaveIdempotenciaCheckoutMP(payloadCheckout);
 
