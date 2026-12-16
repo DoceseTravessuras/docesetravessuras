@@ -2166,32 +2166,31 @@ async function finalizarPedido(event) {
         // --------------------------------------------------------
         // 14. Chama UMA ÚNICA RPC (somente pagamento em dinheiro)
         // --------------------------------------------------------
-        const {data, error} =
-                await _supabase.rpc(
-                        'registrar_pedido_online_v2',
-                        {
-                            p_nome_cliente: nome,
-                            p_telefone: telefone,
-                            p_tipo: tipo,
-                            p_cidade_id: cidadeId,
-                            p_rua: tipo === 'DELIVERY' ? rua : null,
-                            p_numero: tipo === 'DELIVERY' ? numero : null,
-                            p_bairro: tipo === 'DELIVERY' ? bairro : null,
-                            p_complemento:
-                                    tipo === 'DELIVERY'
-                                    ? complemento || null
-                                    : null,
-                            p_ponto_referencia:
-                                    tipo === 'DELIVERY'
-                                    ? referencia || null
-                                    : null,
-                            p_forma_pagamento: formaPagamento,
-                            p_troco_para: trocoPara,
-                            p_observacao: observacao,
-                            p_itens: itensRPC,
-                            p_notificar_whatsapp: notificarWhatsApp
-                        }
-                );
+        
+const turnstile_token = obterTokenTurnstile();
+
+const { data, error } = await _supabase.functions.invoke(
+    'pedido-online-dinheiro',
+    {
+        body: {
+            nome: nome,
+            telefone: telefone,
+            tipo: tipo,
+            cidade_id: cidadeId,
+            rua: tipo === 'DELIVERY' ? rua : null,
+            numero: tipo === 'DELIVERY' ? numero : null,
+            bairro: tipo === 'DELIVERY' ? bairro : null,
+            complemento: tipo === 'DELIVERY' ? (complemento || null) : null,
+            referencia: tipo === 'DELIVERY' ? (referencia || null) : null,
+            forma_pagamento: formaPagamento,
+            troco_para: trocoPara,
+            observacao: observacao,
+            itens: itensRPC,
+            notificar_whatsapp: notificarWhatsApp,
+            turnstile_token: turnstile_token
+        }
+    }
+);
 
         // --------------------------------------------------------
         // 15. Trata erro retornado pelo banco
