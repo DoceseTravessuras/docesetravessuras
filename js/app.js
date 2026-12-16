@@ -2343,6 +2343,8 @@ async function finalizarPedido(event) {
             btn.disabled = false;
             btn.textContent = textoOriginal;
         }
+        // Renova o desafio para a próxima tentativa
+        resetarTurnstile();
     }
 }
 
