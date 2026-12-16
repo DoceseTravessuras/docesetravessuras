@@ -897,7 +897,9 @@ function gerarUuidCheckoutMP() {
 
 function obterChaveIdempotenciaCheckoutMP(dados) {
     const storageKey = 'dt_checkout_mp_idempotencia_v1';
-    const fingerprint = JSON.stringify(dados);
+    const dadosParaFingerprint = { ...dados };
+    delete dadosParaFingerprint.turnstile_token;
+    const fingerprint = JSON.stringify(dadosParaFingerprint);    
     try {
         const atual = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
         if (atual && atual.fingerprint === fingerprint && atual.key) return atual.key;
