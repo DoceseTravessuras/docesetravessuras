@@ -1608,24 +1608,32 @@ async function finalizarEncomenda(event) {
         }));
 
     try {
-        const {data, error} = await _supabase.rpc('solicitar_encomenda_agendada_online', {
-            p_chave_idempotencia: chaveIdempotenciaEncomenda,
-            p_nome_cliente: nome,
-            p_telefone: telefone,
-            p_tipo: tipo,
-            p_cidade_id: cidadeId,
-            p_rua: tipo === 'DELIVERY' ? rua : null,
-            p_numero: tipo === 'DELIVERY' ? numero : null,
-            p_bairro: tipo === 'DELIVERY' ? bairro : null,
-            p_complemento: tipo === 'DELIVERY' ? (complemento || null) : null,
-            p_ponto_referencia: tipo === 'DELIVERY' ? (referencia || null) : null,
-            p_data_encomenda: dataEncomenda,
-            p_hora_encomenda: horaEncomenda,
-            p_forma_pagamento: formaPagamento,
-            p_troco_para: trocoPara,
-            p_observacao: observacao,
-            p_itens: itensRPC
-        });
+        const turnstile_token = obterTokenTurnstile();
+        
+        const { data, error } = await _supabase.functions.invoke(
+            'pedido-online-agendado',
+            {
+                body: {
+                    chave_idempotencia: chaveIdempotenciaEncomenda,
+                    nome: nome,
+                    telefone: telefone,
+                    tipo: tipo,
+                    cidade_id: cidadeId,
+                    rua: tipo === 'DELIVERY' ? rua : null,
+                    numero: tipo === 'DELIVERY' ? numero : null,
+                    bairro: tipo === 'DELIVERY' ? bairro : null,
+                    complemento: tipo === 'DELIVERY' ? (complemento || null) : null,
+                    referencia: tipo === 'DELIVERY' ? (referencia || null) : null,
+                    data_encomenda: dataEncomenda,
+                    hora_encomenda: horaEncomenda,
+                    forma_pagamento: formaPagamento,
+                    troco_para: trocoPara,
+                    observacao: observacao,
+                    itens: itensRPC,
+                    turnstile_token: turnstile_token
+                }
+            }
+        );
         if (error)
             throw error;
         if (!data || !data.encomenda_id || !data.token_acompanhamento) {
@@ -1678,11 +1686,13 @@ async function finalizarEncomenda(event) {
             msg = regra[1];
         alert('❌ ' + msg);
     } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.textContent = textoOriginal;
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = textoOriginal;
+            }
+        
+            resetarTurnstile();
         }
-    }
 }
 
 async function recuperarAcompanhamentoEncomendas() {
