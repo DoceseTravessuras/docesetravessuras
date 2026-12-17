@@ -1661,6 +1661,13 @@ async function finalizarEncomenda(event) {
     } catch (err) {
         console.error('Erro ao solicitar encomenda:', err);
         let msg = err?.message || 'Não foi possível enviar a solicitação.';
+
+            if (err?.context && typeof err.context.json === 'function') {
+                try {
+                    const detalheErro = await err.context.json();
+                    msg = detalheErro?.erro || detalheErro?.error || detalheErro?.message || msg;
+                } catch (_) {}
+            }
         const regras = [
             ['LOJA_FECHADA', 'A loja está fechada ou fora do horário de funcionamento e não está aceitando novos pedidos.'],
             ['FORA_HORARIO_FUNCIONAMENTO', 'A data ou o horário escolhido está fora dos dias e horários de funcionamento da loja. Escolha outro horário.'],
@@ -2309,6 +2316,16 @@ const { data, error } = await _supabase.functions.invoke(
         let mensagemErro =
                 err?.message ||
                 'Não foi possível registrar o pedido.';
+
+                    if (err?.context && typeof err.context.json === 'function') {
+                try {
+                    const detalheErro = await err.context.json();
+                    mensagemErro = detalheErro?.erro ||
+                        detalheErro?.error ||
+                        detalheErro?.message ||
+                        mensagemErro;
+                } catch (_) {}
+            }
 
         // Mensagens amigáveis para erros da RPC
         if (mensagemErro.includes('LOJA_FECHADA')) {
