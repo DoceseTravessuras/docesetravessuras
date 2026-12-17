@@ -2327,10 +2327,19 @@ const { data, error } = await _supabase.functions.invoke(
                 } catch (_) {}
             }
 
-        // Mensagens amigáveis para erros da RPC
-        if (mensagemErro.includes('LOJA_FECHADA')) {
-            mensagemErro =
-                    'A loja acabou de ser fechada e não está aceitando novos pedidos.';
+        // Mensagens amigáveis para erros da RPC e do Turnstile
+        if (
+            mensagemErro.includes('VERIFICACAO_SEGURANCA_INVALIDA') ||
+            mensagemErro.includes('VERIFICACAO_SEGURANCA_OBRIGATORIA')
+        ) {
+            mensagemErro = 'A verificação de segurança expirou ou não foi concluída. Faça a verificação novamente e tente enviar o pedido.';
+        } else if (
+            mensagemErro.includes('TURNSTILE_SECRET_KEY_NAO_CONFIGURADA') ||
+            mensagemErro.includes('FALHA_AO_VALIDAR_TURNSTILE')
+        ) {
+            mensagemErro = 'Não foi possível validar a segurança no momento. Tente novamente mais tarde.';
+        } else if (mensagemErro.includes('LOJA_FECHADA')) {
+            mensagemErro = 'A loja acabou de ser fechada e não está aceitando novos pedidos.';         
         } else if (mensagemErro.includes('FORA_HORARIO_FUNCIONAMENTO')) {
             mensagemErro = 'A loja está fora dos dias ou horários de funcionamento configurados e não está aceitando novos pedidos.';
         } else if (mensagemErro.includes('ESTOQUE_RESERVADO_ENCOMENDAS')) {
