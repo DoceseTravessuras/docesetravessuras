@@ -18678,6 +18678,15 @@ async function abrirCaixa() {
 
 // 5. Executa o Fechamento do Caixa com Conferência
 async function fecharCaixa() {
+        const cargoAtual = String(
+        window.usuarioAtual?.cargo || ''
+    ).trim().toUpperCase();
+
+    if (!['GERENTE', 'ADMIN'].includes(cargoAtual)) {
+        alert('⛔ Somente GERENTE e ADMIN podem fechar o caixa.');
+        return;
+    }
+    
     if (!caixaAtual || caixaAtual.status !== 'ABERTO') {
         alert('⚠️ Não existe um caixa aberto para fechar.');
         return;
