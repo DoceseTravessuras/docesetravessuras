@@ -2968,6 +2968,22 @@ async function exibirPDV() {
 
         aplicarPermissoes();
 
+        // Exibe os controles de fechamento somente para GERENTE e ADMIN.
+const cargoUsuario = String(usuario.cargo || '')
+        .trim()
+        .toUpperCase();
+
+const boxAcaoFecharCaixa = document.getElementById(
+        'box-acao-fechar-caixa'
+);
+
+if (boxAcaoFecharCaixa) {
+    boxAcaoFecharCaixa.style.display =
+            ['GERENTE', 'ADMIN'].includes(cargoUsuario)
+            ? 'flex'
+            : 'none';
+}
+
         document.getElementById('login-overlay').style.display = 'none';
         document.getElementById('btn-logout').style.display = 'inline-block';
         // Só agora a interface fica disponível
