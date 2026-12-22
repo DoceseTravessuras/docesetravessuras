@@ -13110,6 +13110,12 @@ async function carregarConfiguracoesPDV() {
             loja_aberta,
             valor_minimo_pedido,
             whatsapp_notificacoes_ativas,
+            pagamento_pix_online_ativo,
+            pagamento_cartao_online_ativo,
+            pagamento_pix_presencial_ativo,
+            pagamento_cartao_debito_presencial_ativo,
+            pagamento_cartao_credito_presencial_ativo,
+            pagamento_dinheiro_presencial_ativo,
             encomendas_ativas,
             modulo_salao_ativo,
             dias_funcionamento_online,
@@ -13153,6 +13159,21 @@ async function carregarConfiguracoesPDV() {
             campoWhatsapp.checked =
                     cfg.whatsapp_notificacoes_ativas === true;
         }
+        const camposPagamento = {
+    'cfg-pagamento-pix-online': cfg.pagamento_pix_online_ativo,
+    'cfg-pagamento-cartao-online': cfg.pagamento_cartao_online_ativo,
+    'cfg-pagamento-pix-presencial': cfg.pagamento_pix_presencial_ativo,
+    'cfg-pagamento-cartao-debito-presencial': cfg.pagamento_cartao_debito_presencial_ativo,
+    'cfg-pagamento-cartao-credito-presencial': cfg.pagamento_cartao_credito_presencial_ativo,
+    'cfg-pagamento-dinheiro-presencial': cfg.pagamento_dinheiro_presencial_ativo
+};
+
+Object.entries(camposPagamento).forEach(([id, valor]) => {
+    const campo = document.getElementById(id);
+    if (campo) {
+        campo.checked = valor === true;
+    }
+});
         if (campoEncomendasAtivas) {
             // Mantém ativado se o banco retornar um valor nulo/ausente em ambientes antigos.
             campoEncomendasAtivas.checked = cfg.encomendas_ativas !== false;
@@ -13351,6 +13372,14 @@ async function salvarConfiguracoes() {
 
     const campoWhatsapp =
             document.getElementById('cfg-whatsapp-notificacoes');
+    const camposPagamento = {
+    pixOnline: document.getElementById('cfg-pagamento-pix-online'),
+    cartaoOnline: document.getElementById('cfg-pagamento-cartao-online'),
+    pixPresencial: document.getElementById('cfg-pagamento-pix-presencial'),
+    cartaoDebitoPresencial: document.getElementById('cfg-pagamento-cartao-debito-presencial'),
+    cartaoCreditoPresencial: document.getElementById('cfg-pagamento-cartao-credito-presencial'),
+    dinheiroPresencial: document.getElementById('cfg-pagamento-dinheiro-presencial')
+};
     const campoEncomendasAtivas =
             document.getElementById('cfg-encomendas-ativas');
     const campoBannerAtivo = document.getElementById('cfg-banner-promocional-ativo');
@@ -13364,7 +13393,14 @@ async function salvarConfiguracoes() {
     const horariosFuncionamentoOnline = {};
     const diasFuncionamentoOnline = [];
 
-    if (!campoLojaAberta || !campoValorMinimo || !campoEncomendasAtivas || !campoBannerAtivo || !campoBannerTexto || camposDiasLoja.length !== 7) {
+    if (!campoLojaAberta ||
+        !campoValorMinimo ||
+        !campoEncomendasAtivas ||
+        !campoBannerAtivo ||
+        !campoBannerTexto ||
+        camposDiasLoja.length !== 7 ||
+        Object.values(camposPagamento).some(campo => !campo)
+       ) {
         alert(
                 '❌ Não foi possível localizar os campos de configuração.'
                 );
@@ -13437,6 +13473,12 @@ async function salvarConfiguracoes() {
                     loja_aberta: lojaAberta,
                     valor_minimo_pedido: valorMinimo,
                     whatsapp_notificacoes_ativas: whatsappNotificacoesAtivas,
+                    pagamento_pix_online_ativo: camposPagamento.pixOnline.checked === true,
+                    pagamento_cartao_online_ativo: camposPagamento.cartaoOnline.checked === true,
+                    pagamento_pix_presencial_ativo: camposPagamento.pixPresencial.checked === true,
+                    pagamento_cartao_debito_presencial_ativo: camposPagamento.cartaoDebitoPresencial.checked === true,
+                    pagamento_cartao_credito_presencial_ativo: camposPagamento.cartaoCreditoPresencial.checked === true,
+                    pagamento_dinheiro_presencial_ativo: camposPagamento.dinheiroPresencial.checked === true,
                     encomendas_ativas: encomendasAtivas,
                     dias_funcionamento_online: diasFuncionamentoOnline,
                     hora_abertura_online: inicioLegado,
@@ -13784,7 +13826,13 @@ function aplicarPermissoes() {
         document.getElementById('cfg-encomenda-limite-horario'),
         document.getElementById('cfg-encomenda-limite-dia'),
         document.getElementById('cfg-encomenda-hora-inicio'),
-        document.getElementById('cfg-encomenda-hora-fim')
+        document.getElementById('cfg-encomenda-hora-fim'),
+        document.getElementById('cfg-pagamento-pix-online'),
+        document.getElementById('cfg-pagamento-cartao-online'),
+        document.getElementById('cfg-pagamento-pix-presencial'),
+        document.getElementById('cfg-pagamento-cartao-debito-presencial'),
+        document.getElementById('cfg-pagamento-cartao-credito-presencial'),
+        document.getElementById('cfg-pagamento-dinheiro-presencial')
     ];
 
     camposConfiguracaoLoja.forEach(campo => {
