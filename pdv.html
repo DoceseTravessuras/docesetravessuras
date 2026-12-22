@@ -4319,6 +4319,68 @@
                                 <input type="number" id="cfg-valor-minimo" step="1.00" min="0" class="input-table" style="width: 100%;">
                             </div>
 
+                            <!-- CONFIGURAÇÕES DE PAGAMENTO ONLINE E PRESENCIAL -->
+<div style="background:#1e1e24;border:1px solid #484858;border-radius:8px;padding:16px;margin-top:12px;">
+
+    <h4 style="margin:0 0 8px;">💳 Formas de pagamento da loja online</h4>
+
+    <p style="color:#aaa;line-height:1.5;margin:0 0 14px;">
+        Ative somente as modalidades que a loja aceita.
+        Cada opção pode ser controlada individualmente.
+    </p>
+
+    <div style="border-top:1px solid #484858;padding-top:12px;">
+
+        <h4 style="margin:0 0 10px;">🔒 Pagamento online — Mercado Pago</h4>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-pix-online" style="width:18px;height:18px;">
+            <span>Pix online pelo Mercado Pago</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-cartao-online" style="width:18px;height:18px;">
+            <span>Cartão online pelo Mercado Pago</span>
+        </label>
+
+        <small style="display:block;color:#aaa;line-height:1.5;">
+            O cliente será direcionado à página segura do Mercado Pago para concluir o pagamento.
+        </small>
+
+    </div>
+
+    <div style="border-top:1px solid #484858;margin-top:16px;padding-top:12px;">
+
+        <h4 style="margin:0 0 10px;">🏪 Pagamento presencial — entrega/retirada</h4>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-pix-presencial" style="width:18px;height:18px;">
+            <span>Pix presencial — pagamento diretamente à loja</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-cartao-debito-presencial" style="width:18px;height:18px;">
+            <span>Cartão de débito — maquininha</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-cartao-credito-presencial" style="width:18px;height:18px;">
+            <span>Cartão de crédito — maquininha</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer;">
+            <input type="checkbox" id="cfg-pagamento-dinheiro-presencial" style="width:18px;height:18px;">
+            <span>Dinheiro na entrega/retirada</span>
+        </label>
+
+        <small style="display:block;color:#aaa;line-height:1.5;">
+            O pagamento presencial é recebido diretamente pela loja.
+            A confirmação é feita pelo colaborador no atendimento.
+        </small>
+
+    </div>
+</div>
+
                             <div class="form-group">
                                 <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
                                     <input
