@@ -2829,6 +2829,7 @@ function escutarConfiguracoesRealtime() {
                 aplicarDisponibilidadeEncomendasUI();
                 atualizarInformacoesPublicasLoja();
                 atualizarBannerPromocional();
+                atualizarOpcoesPagamentoUI();
             }
             )
             .subscribe((status, error) => {
