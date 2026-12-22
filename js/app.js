@@ -748,6 +748,7 @@ function alterarQtd(produtoId, delta) {
 
 function atualizarInterfaceCarrinho() {
     const ehEncomenda = modoCardapioAtual === 'ENCOMENDA';
+    atualizarOpcoesPagamentoUI();
     const titulo = document.getElementById('cart-title');
     const subtitulo = document.getElementById('cart-subtitle');
     const agendamento = document.getElementById('encomenda-agendamento');
@@ -868,17 +869,140 @@ function atualizarTaxa() {
 
 function toggleTroco() {
     const forma = document.getElementById('forma_pagamento')?.value || '';
+
     const trocoGroup = document.getElementById('troco-group');
-    if (trocoGroup) trocoGroup.style.display = forma === 'DINHEIRO' ? 'block' : 'none';
+    if (trocoGroup) {
+        trocoGroup.style.display =
+            forma === 'DINHEIRO' ? 'block' : 'none';
+    }
 
     const emailGroup = document.getElementById('mp-email-group');
     const emailInput = document.getElementById('cli_email');
-    const exigeEmail = forma === 'MERCADO_PAGO';
-    if (emailGroup) emailGroup.style.display = exigeEmail ? 'block' : 'none';
+
+    const exigeEmail =
+        forma === 'MERCADO_PAGO' ||
+        forma === 'MERCADO_PAGO_PIX' ||
+        forma === 'MERCADO_PAGO_CARTAO';
+
+    if (emailGroup) {
+        emailGroup.style.display = exigeEmail ? 'block' : 'none';
+    }
+
     if (emailInput) {
         emailInput.required = exigeEmail;
-        if (!exigeEmail) emailInput.setCustomValidity('');
+
+        if (!exigeEmail) {
+            emailInput.setCustomValidity('');
+        }
     }
+}
+
+function atualizarOpcoesPagamentoUI() {
+    const select = document.getElementById('forma_pagamento');
+
+    if (!select) return;
+
+    const valorAnterior = select.value;
+    const configuracoesCarregadas =
+        configLoja.configuracoes_carregadas === true;
+
+    const ehEncomenda = modoCardapioAtual === 'ENCOMENDA';
+
+    const opcoesOnline = [];
+    const opcoesPresenciais = [];
+
+    // Pagamentos online: somente na pronta-entrega.
+    if (configuracoesCarregadas && !ehEncomenda) {
+        if (configLoja.pagamento_pix_online_ativo === true) {
+            opcoesOnline.push({
+                value: 'MERCADO_PAGO_PIX',
+                label: '🔒 Pix online — Mercado Pago'
+            });
+        }
+
+        if (configLoja.pagamento_cartao_online_ativo === true) {
+            opcoesOnline.push({
+                value: 'MERCADO_PAGO_CARTAO',
+                label: '🔒 Cartão online — Mercado Pago'
+            });
+        }
+    }
+
+    // Pagamentos presenciais.
+    if (configuracoesCarregadas) {
+        if (configLoja.pagamento_pix_presencial_ativo === true) {
+            opcoesPresenciais.push({
+                value: 'PIX',
+                label: 'Pix na entrega/retirada'
+            });
+        }
+
+        if (configLoja.pagamento_cartao_debito_presencial_ativo === true) {
+            opcoesPresenciais.push({
+                value: 'CARTAO_DEBITO',
+                label: 'Cartão de débito — maquininha'
+            });
+        }
+
+        if (configLoja.pagamento_cartao_credito_presencial_ativo === true) {
+            opcoesPresenciais.push({
+                value: 'CARTAO_CREDITO',
+                label: 'Cartão de crédito — maquininha'
+            });
+        }
+
+        if (configLoja.pagamento_dinheiro_presencial_ativo === true) {
+            opcoesPresenciais.push({
+                value: 'DINHEIRO',
+                label: '💵 Dinheiro na entrega/retirada'
+            });
+        }
+    }
+
+    let html =
+        '<option value="" disabled>Selecione uma forma de pagamento</option>';
+
+    if (opcoesOnline.length) {
+        html += '<optgroup label="Online — Mercado Pago">';
+
+        opcoesOnline.forEach(opcao => {
+            html += `<option value="${opcao.value}">${opcao.label}</option>`;
+        });
+
+        html += '</optgroup>';
+    }
+
+    if (opcoesPresenciais.length) {
+        html += '<optgroup label="Presencial — entrega/retirada">';
+
+        opcoesPresenciais.forEach(opcao => {
+            html += `<option value="${opcao.value}">${opcao.label}</option>`;
+        });
+
+        html += '</optgroup>';
+    }
+
+    const valoresDisponiveis = [
+        ...opcoesOnline,
+        ...opcoesPresenciais
+    ].map(opcao => opcao.value);
+
+    if (valoresDisponiveis.length === 0) {
+        html =
+            '<option value="" disabled selected>' +
+            'Nenhuma forma de pagamento disponível no momento' +
+            '</option>';
+    }
+
+    select.innerHTML = html;
+
+    if (valoresDisponiveis.includes(valorAnterior)) {
+        select.value = valorAnterior;
+    } else {
+        select.value = '';
+    }
+
+    toggleTroco();
 }
 
 function gerarUuidCheckoutMP() {
@@ -1984,20 +2108,48 @@ async function finalizarPedido(event) {
     // 7. Forma de pagamento
     // ------------------------------------------------------------
     const formaPagamento =
-            document.getElementById('forma_pagamento')?.value || '';
+    document.getElementById('forma_pagamento')?.value || '';
 
-    if (!['MERCADO_PAGO', 'DINHEIRO'].includes(formaPagamento)) {
-        alert('⚠️ Selecione uma forma de pagamento válida.');
-        document.getElementById('forma_pagamento')?.focus();
-        return;
-    }
+const formasPermitidas = [
+    'MERCADO_PAGO',
+    'MERCADO_PAGO_PIX',
+    'MERCADO_PAGO_CARTAO',
+    'PIX',
+    'DINHEIRO',
+    'CARTAO_DEBITO',
+    'CARTAO_CREDITO'
+];
 
-    const emailPagamento = document.getElementById('cli_email')?.value.trim().toLowerCase() || '';
-    if (formaPagamento === 'MERCADO_PAGO' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailPagamento)) {
-        alert('⚠️ Informe um e-mail válido para o pagamento no Mercado Pago.');
-        document.getElementById('cli_email')?.focus();
-        return;
-    }
+if (!formasPermitidas.includes(formaPagamento)) {
+    alert('⚠️ Selecione uma forma de pagamento válida.');
+    document.getElementById('forma_pagamento')?.focus();
+    return;
+}
+
+const ehPagamentoOnline = [
+    'MERCADO_PAGO',
+    'MERCADO_PAGO_PIX',
+    'MERCADO_PAGO_CARTAO'
+].includes(formaPagamento);
+
+const metodoOnlineSolicitado =
+    formaPagamento === 'MERCADO_PAGO_PIX'
+        ? 'PIX'
+        : formaPagamento === 'MERCADO_PAGO_CARTAO'
+        ? 'CARTAO'
+        : 'AMBOS';
+
+const emailPagamento =
+    document.getElementById('cli_email')?.value.trim().toLowerCase() || '';
+
+if (
+    ehPagamentoOnline &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailPagamento)
+) {
+    alert('⚠️ Informe um e-mail válido para o pagamento no Mercado Pago.');
+    document.getElementById('cli_email')?.focus();
+    return;
+}
 
     // ------------------------------------------------------------
     // 8. Troco
@@ -2137,10 +2289,11 @@ async function finalizarPedido(event) {
     try {
         // Checkout Pro: o cliente escolhe Pix ou cartão no ambiente do Mercado Pago.
         // Não criamos pedido aqui. A efetivação ocorre apenas após o Webhook validado.
-        if (formaPagamento === 'MERCADO_PAGO') {
+        if (ehPagamentoOnline) {
             const payloadCheckout = {
                 nome,
                 email: emailPagamento,
+                metodo_online_solicitado: metodoOnlineSolicitado,
                 telefone,
                 tipo,
                 cidade_id: cidadeId,
@@ -2363,9 +2516,18 @@ const { data, error } = await _supabase.functions.invoke(
             mensagemErro =
                     'Informe um telefone válido com DDD.';
         } else if (mensagemErro.includes('FORMA_PAGAMENTO_INVALIDA')) {
-            mensagemErro =
-                    'A forma de pagamento selecionada não é válida.';
-        }
+        mensagemErro =
+            'A forma de pagamento selecionada não é válida.';
+    } else if (
+        mensagemErro.includes('PAGAMENTO_PIX_PRESENCIAL_DESATIVADO') ||
+        mensagemErro.includes('PAGAMENTO_CARTAO_DEBITO_PRESENCIAL_DESATIVADO') ||
+        mensagemErro.includes('PAGAMENTO_CARTAO_CREDITO_PRESENCIAL_DESATIVADO') ||
+        mensagemErro.includes('PAGAMENTO_DINHEIRO_PRESENCIAL_DESATIVADO')
+    ) {
+        mensagemErro =
+            'Essa forma de pagamento acabou de ser desativada pela loja. Atualize as opções e escolha outra modalidade.';
+        await carregarConfiguracoesLoja();
+    } 
 
         alert('❌ Erro ao enviar pedido:\n\n' + mensagemErro);
 
@@ -2390,6 +2552,12 @@ let configLoja = {
     loja_aberta: false,
     valor_minimo_pedido: 0,
     whatsapp_notificacoes_ativas: false,
+    pagamento_pix_online_ativo: false,
+    pagamento_cartao_online_ativo: false,
+    pagamento_pix_presencial_ativo: false,
+    pagamento_cartao_debito_presencial_ativo: false,
+    pagamento_cartao_credito_presencial_ativo: false,
+    pagamento_dinheiro_presencial_ativo: false,
     dias_funcionamento_online: [...DIAS_SEMANA_ONLINE],
     hora_abertura_online: null,
     hora_fechamento_online: null,
@@ -2528,6 +2696,12 @@ async function carregarConfiguracoesLoja() {
 
     configLoja = {
         ...data,
+        pagamento_pix_online_ativo: data.pagamento_pix_online_ativo === true,
+        pagamento_cartao_online_ativo: data.pagamento_cartao_online_ativo === true,
+        pagamento_pix_presencial_ativo: data.pagamento_pix_presencial_ativo === true,
+        pagamento_cartao_debito_presencial_ativo: data.pagamento_cartao_debito_presencial_ativo === true,
+        pagamento_cartao_credito_presencial_ativo: data.pagamento_cartao_credito_presencial_ativo === true,
+        pagamento_dinheiro_presencial_ativo: data.pagamento_dinheiro_presencial_ativo === true,
         dias_funcionamento_online: Array.isArray(data.dias_funcionamento_online) ? data.dias_funcionamento_online.map(Number) : [...DIAS_SEMANA_ONLINE],
         hora_abertura_online: data.hora_abertura_online || null,
         hora_fechamento_online: data.hora_fechamento_online || null,
@@ -2599,7 +2773,13 @@ function escutarConfiguracoesRealtime() {
                         typeof dados.email_contato_online === 'undefined' &&
                         typeof dados.endereco_contato_online === 'undefined' &&
                         typeof dados.banner_promocional_ativo === 'undefined' &&
-                        typeof dados.banner_promocional_texto === 'undefined'
+                        typeof dados.banner_promocional_texto === 'undefined' &&
+                        typeof dados.pagamento_pix_online_ativo === 'undefined' &&
+                        typeof dados.pagamento_cartao_online_ativo === 'undefined' &&
+                        typeof dados.pagamento_pix_presencial_ativo === 'undefined' &&
+                        typeof dados.pagamento_cartao_debito_presencial_ativo === 'undefined' &&
+                        typeof dados.pagamento_cartao_credito_presencial_ativo === 'undefined' &&
+                        typeof dados.pagamento_dinheiro_presencial_ativo === 'undefined'
                         )) {
                     console.warn('⚠️ Payload de configuração inválido:', payload);
                     return;
@@ -2611,6 +2791,12 @@ function escutarConfiguracoesRealtime() {
                     loja_aberta: typeof dados.loja_aberta === 'boolean' ? dados.loja_aberta : configLoja.loja_aberta,
                     taxa_entrega_padrao: Number(dados.taxa_entrega_padrao ?? configLoja.taxa_entrega_padrao ?? 0),
                     valor_minimo_pedido: Number(dados.valor_minimo_pedido ?? configLoja.valor_minimo_pedido ?? 0),
+                    pagamento_pix_online_ativo: typeof dados.pagamento_pix_online_ativo === 'boolean' ? dados.pagamento_pix_online_ativo : configLoja.pagamento_pix_online_ativo === true,
+                    pagamento_cartao_online_ativo: typeof dados.pagamento_cartao_online_ativo === 'boolean' ? dados.pagamento_cartao_online_ativo : configLoja.pagamento_cartao_online_ativo === true,
+                    pagamento_pix_presencial_ativo: typeof dados.pagamento_pix_presencial_ativo === 'boolean' ? dados.pagamento_pix_presencial_ativo : configLoja.pagamento_pix_presencial_ativo === true,
+                    pagamento_cartao_debito_presencial_ativo: typeof dados.pagamento_cartao_debito_presencial_ativo === 'boolean' ? dados.pagamento_cartao_debito_presencial_ativo : configLoja.pagamento_cartao_debito_presencial_ativo === true,
+                    pagamento_cartao_credito_presencial_ativo: typeof dados.pagamento_cartao_credito_presencial_ativo === 'boolean' ? dados.pagamento_cartao_credito_presencial_ativo : configLoja.pagamento_cartao_credito_presencial_ativo === true,
+                    pagamento_dinheiro_presencial_ativo: typeof dados.pagamento_dinheiro_presencial_ativo === 'boolean' ? dados.pagamento_dinheiro_presencial_ativo : configLoja.pagamento_dinheiro_presencial_ativo === true,
                     encomendas_ativas: typeof dados.encomendas_ativas === 'boolean'
                             ? dados.encomendas_ativas
                             : configLoja.encomendas_ativas === true,
