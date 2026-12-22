@@ -1615,7 +1615,7 @@ async function finalizarEncomenda(event) {
     const tipo = document.getElementById('tipo_pedido')?.value || '';
     const dataEncomenda = document.getElementById('data_encomenda')?.value || '';
     const horaEncomenda = document.getElementById('hora_encomenda')?.value || '';
-    const formaPagamento = document.getElementById('forma_pagamento')?.value || 'PIX';
+    const formaPagamento = document.getElementById('forma_pagamento')?.value || '';
     const trocoInput = document.getElementById('troco_para')?.value.trim() || '';
     const observacao = document.getElementById('observacao')?.value.trim() || null;
 
@@ -1810,11 +1810,21 @@ async function finalizarEncomenda(event) {
             ['TELEFONE_INVALIDO', 'Informe um telefone válido com DDD.'],
             ['PEDIDO_ABAIXO_DO_MINIMO', 'O valor solicitado está abaixo do mínimo permitido.'],
             ['QUANTIDADE_MAXIMA_ENCOMENDA', 'A quantidade solicitada excede o limite de um dos produtos.'],
-            ['TROCO_INSUFICIENTE', 'O valor informado para troco precisa ser igual ou maior que o total solicitado.']
+            ['TROCO_INSUFICIENTE', 'O valor informado para troco precisa ser igual ou maior que o total solicitado.'],
+            ['PAGAMENTO_PIX_PRESENCIAL_DESATIVADO', 'O Pix presencial foi desativado pela loja. Escolha outra forma de pagamento.'],
+            ['PAGAMENTO_CARTAO_DEBITO_PRESENCIAL_DESATIVADO', 'O cartão de débito presencial foi desativado pela loja. Escolha outra forma de pagamento.'],
+            ['PAGAMENTO_CARTAO_CREDITO_PRESENCIAL_DESATIVADO', 'O cartão de crédito presencial foi desativado pela loja. Escolha outra forma de pagamento.'],
+            ['PAGAMENTO_DINHEIRO_PRESENCIAL_DESATIVADO', 'O pagamento em dinheiro foi desativado pela loja. Escolha outra forma de pagamento.'],
         ];
         const regra = regras.find(([codigo]) => msg.includes(codigo));
         if (regra)
             msg = regra[1];
+        if (
+    msg !== (err?.message || 'Não foi possível enviar a solicitação.')
+    && msg.includes('desativado pela loja')
+) {
+    await carregarConfiguracoesLoja();
+}
         alert('❌ ' + msg);
     } finally {
             if (btn) {
