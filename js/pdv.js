@@ -13395,6 +13395,7 @@ async function salvarConfiguracoes() {
 
     if (!campoLojaAberta ||
         !campoValorMinimo ||
+        !campoWhatsapp ||
         !campoEncomendasAtivas ||
         !campoBannerAtivo ||
         !campoBannerTexto ||
