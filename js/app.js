@@ -2240,7 +2240,6 @@ if (
 
     // ------------------------------------------------------------
     // 11. Validação visual do pedido mínimo
-    //
     // Novamente: a validação oficial é feita pela RPC.
     // ------------------------------------------------------------
     const subtotalCarrinho =
